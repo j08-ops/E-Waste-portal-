@@ -130,8 +130,11 @@ curl -sf -b "$COL_COOKIES" -X POST "$BASE/api/wallet/topup" \
     -H "Content-Type: application/json" -H "X-CSRF-Token: $C_CSRF" \
     -d '{"amount_paise":200000}' >/dev/null
 
-OPEN_ADDR=$(curl -sf -b "$COL_COOKIES" "$BASE/api/pickups?feed=open" | json_get "['pickups'][0]['pickup_address']")
+OPEN_FEED=$(curl -sf -b "$COL_COOKIES" "$BASE/api/pickups?feed=open")
+OPEN_ADDR=$(printf '%s' "$OPEN_FEED" | json_get "['pickups'][0]['pickup_address']")
+OPEN_NOTES=$(printf '%s' "$OPEN_FEED" | json_get "['pickups'][0]['notes']")
 assert_eq "$OPEN_ADDR" "Hidden until job accepted" "Open feed hides exact street address before accept"
+assert_eq "$OPEN_NOTES" "" "Open feed hides notes before accept"
 
 curl -sf -b "$COL_COOKIES" -X POST "$BASE/api/pickups/$PID/accept" \
     -H "Content-Type: application/json" -H "X-CSRF-Token: $C_CSRF" -d '{}' >/dev/null
@@ -182,6 +185,15 @@ ADMIN_LOGIN=$(curl -sf -c "$ADMIN_COOKIES" -X POST "$BASE/api/login" \
 A_CSRF=$(printf '%s' "$ADMIN_LOGIN" | json_get "['csrf_token']")
 SETTLED=$(curl -sf -b "$ADMIN_COOKIES" "$BASE/api/admin/overview" | json_get "['settled_paise']")
 assert_eq "$SETTLED" "80000" "Admin overview shows settled volume"
+
+ADMIN_PAGE_COUNT=$(curl -sf -b "$ADMIN_COOKIES" "$BASE/api/admin/users?limit=1&offset=1" | json_get "['users'].__len__()")
+assert_eq "$ADMIN_PAGE_COUNT" "1" "Admin user pagination limit/offset works"
+
+LONG_PW=$(python3 -c "print('A'*130)")
+HTTP_LONGPW=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" \
+    -d "{\"email\":\"admin@ewaste.local\",\"password\":\"$LONG_PW\",\"role\":\"admin\"}")
+assert_eq "$HTTP_LONGPW" "400" "Login rejects oversized password >128 chars"
 
 echo "7. Path traversal protection check"
 HTTP_TRAV=$(curl --path-as-is -s -o /dev/null -w "%{http_code}" "$BASE/../Makefile")
@@ -322,19 +334,7 @@ PY
 )
 assert_eq "$PARSER_RES" "400|400|431" "HTTP parser rejects empty Content-Length, space-before-colon, and >64 headers"
 
-# Per-account login lockout check
-for i in 1 2 3 4 5; do
-    HTTP_LF=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
-        -H "Content-Type: application/json" \
-        -d '{"email":"resend@test.com","password":"WrongPassword1","role":"user"}')
-    assert_eq "$HTTP_LF" "401" "Failed login attempt $i returns 401"
-done
-HTTP_LLOCK=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
-    -H "Content-Type: application/json" \
-    -d '{"email":"resend@test.com","password":"Password123","role":"user"}')
-assert_eq "$HTTP_LLOCK" "429" "Account locked with 429 after 5 failed logins"
-
-echo "9. Production mode topup block & trusted proxy IP checks"
+echo "9. Production mode topup block, login lockout & trusted proxy IP checks"
 kill "$SRV_PID" 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
 SRV_PID=""
@@ -347,6 +347,18 @@ for _ in $(seq 1 30); do
     fi
     sleep 0.1
 done
+
+# Per-account login lockout check (with fresh rate-limiter buckets)
+for i in 1 2 3 4 5; do
+    HTTP_LF=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+        -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.77" \
+        -d '{"email":"resend@test.com","password":"WrongPassword1","role":"user"}')
+    assert_eq "$HTTP_LF" "401" "Failed login attempt $i returns 401"
+done
+HTTP_LLOCK=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.78" \
+    -d '{"email":"resend@test.com","password":"Password123","role":"user"}')
+assert_eq "$HTTP_LLOCK" "429" "Account locked with 429 after 5 failed logins (even from new IP)"
 
 curl -sf -c "$COL_COOKIES" -X POST "$BASE/api/login" \
     -H "Content-Type: application/json" \

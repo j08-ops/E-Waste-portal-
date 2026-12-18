@@ -3,6 +3,7 @@
 #include "json.h"
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 void handle_admin_overview(int fd, db_ctx_t *db, const http_req_t *req) {
@@ -58,7 +59,18 @@ void handle_admin_overview(int fd, db_ctx_t *db, const http_req_t *req) {
 }
 
 void handle_admin_users(int fd, db_ctx_t *db, const http_req_t *req) {
-    (void)req;
+    char limit_buf[16] = {0}, offset_buf[16] = {0};
+    int64_t limit = 200;
+    int64_t offset = 0;
+    if (get_query_param(req->query, "limit", limit_buf, sizeof(limit_buf))) {
+        int64_t v = strtoll(limit_buf, NULL, 10);
+        if (v >= 1 && v <= 500) limit = v;
+    }
+    if (get_query_param(req->query, "offset", offset_buf, sizeof(offset_buf))) {
+        int64_t v = strtoll(offset_buf, NULL, 10);
+        if (v >= 0) offset = v;
+    }
+
     strbuf_t sb;
     sb_init(&sb, 2048);
     sb_append_str(&sb, "{\"users\":[");
@@ -67,8 +79,10 @@ void handle_admin_users(int fd, db_ctx_t *db, const http_req_t *req) {
     sqlite3_stmt *stmt = NULL;
     const char *sql =
         "SELECT u.id, u.name, u.email, u.phone, u.role, u.service_area, u.verified, u.rating, u.created_at, COALESCE(w.balance_paise, 0) "
-        "FROM users u LEFT JOIN wallets w ON w.user_id = u.id ORDER BY u.id DESC LIMIT 200";
+        "FROM users u LEFT JOIN wallets w ON w.user_id = u.id ORDER BY u.id DESC LIMIT ? OFFSET ?";
     if (sqlite3_prepare_v2(db->conn, sql, -1, &stmt, NULL) == SQLITE_OK) {
+        sqlite3_bind_int64(stmt, 1, limit);
+        sqlite3_bind_int64(stmt, 2, offset);
         int first = 1;
         while (sqlite3_step(stmt) == SQLITE_ROW) {
             if (!first) sb_append_str(&sb, ",");

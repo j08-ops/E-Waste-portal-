@@ -90,7 +90,6 @@ int main(int argc, char **argv) {
 
     const char *port_str = getenv("EWASTE_PORT");
     int port = port_str ? atoi(port_str) : 8080;
-    if (port <= 0 || port > 65535) port = 8080;
 
     const char *public_dir = getenv("EWASTE_PUBLIC_DIR");
     if (!public_dir || !*public_dir) public_dir = "public";
@@ -105,6 +104,10 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--public") == 0 && i + 1 < argc) {
             public_dir = argv[++i];
         }
+    }
+    if (port <= 0 || port > 65535) {
+        fprintf(stderr, "Invalid port (must be 1..65535)\n");
+        return 1;
     }
 
     signal(SIGPIPE, SIG_IGN);

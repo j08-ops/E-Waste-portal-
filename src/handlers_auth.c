@@ -522,9 +522,10 @@ void handle_login(int fd, db_ctx_t *db, const http_req_t *req) {
     const char *password = json_obj_get_str(body, "password");
     const char *selected_role = json_obj_get_str(body, "role");
 
-    if (!email_raw || !password || !selected_role || strlen(selected_role) > 16) {
+    if (!email_raw || !password || strlen(password) == 0 || strlen(password) > 128 ||
+        !selected_role || strlen(selected_role) > 16) {
         json_free(body);
-        send_error(fd, 400, "Bad Request", "Email, password, and valid role are required");
+        send_error(fd, 400, "Bad Request", "Email, password (max 128 chars), and valid role are required");
         return;
     }
 

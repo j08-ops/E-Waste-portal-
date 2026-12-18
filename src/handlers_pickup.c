@@ -44,7 +44,7 @@ static void append_pickup_row(strbuf_t *sb, sqlite3_stmt *stmt, int redact_for_o
     double out_lat = redact_for_open_feed ? (round(lat * 100.0) / 100.0) : lat;
     double out_lon = redact_for_open_feed ? (round(lon * 100.0) / 100.0) : lon;
     sb_appendf(sb, "\"pickup_lat\":%.6f,\"pickup_lon\":%.6f,", out_lat, out_lon);
-    sb_append_str(sb, "\"notes\":"); sb_append_json_str(sb, notes); sb_append_str(sb, ",");
+    sb_append_str(sb, "\"notes\":"); sb_append_json_str(sb, redact_for_open_feed ? "" : notes); sb_append_str(sb, ",");
     sb_append_str(sb, "\"status\":"); sb_append_json_str(sb, status); sb_append_str(sb, ",");
 
     if (has_rating) sb_appendf(sb, "\"collector_rating\":%d,", collector_rating);
