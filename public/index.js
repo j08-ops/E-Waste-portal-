@@ -34,8 +34,8 @@ document.addEventListener("DOMContentLoaded", function () {
       tbody.innerHTML = data.rates.map(function (r) {
         return "<tr>" +
           "<td><strong>" + app.escapeHtml(r.category) + "</strong></td>" +
-          "<td>" + app.formatPaise(r.rate_per_kg_paise) + "</td>" +
-          "<td class=\"muted\">" + app.formatPaise(r.min_payout_paise) + " - " + app.formatPaise(r.max_payout_paise) + "</td>" +
+          '<td class="num">' + app.formatPaise(r.rate_per_kg_paise) + "</td>" +
+          '<td class="num muted">' + app.formatPaise(r.min_payout_paise) + " – " + app.formatPaise(r.max_payout_paise) + "</td>" +
           "</tr>";
       }).join("");
     })

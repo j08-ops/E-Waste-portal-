@@ -3,31 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Waste Portal - Login &amp; Register</title>
+  <title>E-Waste Portal — Doorstep Recycling &amp; Instant Payout</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">E</span>
-      <span>E-Waste Pickup Portal</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+          <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-2.7L18.2 12"/>
+          <path d="m14 16-3 3 3 3"/>
+          <path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+          <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+          <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span>E-Waste Pickup Portal</span>
+        <span class="brand-sub">Doorstep Recycling &amp; Escrow Payouts</span>
+      </span>
     </div>
-    <div class="topbar-meta muted">On-demand doorstep recycling &amp; instant payout</div>
+    <div class="topbar-meta muted">Verified collectors &middot; Rate-bounded quotes</div>
   </header>
 
+  <section class="hero-band">
+    <div class="hero-eyebrow">Responsible e-waste recycling, settled instantly</div>
+    <h1 class="hero-title">Turn old electronics into instant wallet payouts from your doorstep.</h1>
+    <p class="hero-copy">
+      Schedule a pickup in under a minute. Verified collectors weigh your items on site, lock quote funds in escrow, and transfer directly after you approve.
+    </p>
+    <div class="steps-strip">
+      <div class="step-pill">
+        <span class="step-num"> 1</span>
+        <div>
+          <strong>Schedule pickup</strong>
+          <span>Pick category, weight, and location</span>
+        </div>
+      </div>
+      <div class="step-pill">
+        <span class="step-num"> 2</span>
+        <div>
+          <strong>Approve weighed quote</strong>
+          <span>Bounded by published buyback rates</span>
+        </div>
+      </div>
+      <div class="step-pill">
+        <span class="step-num"> 3</span>
+        <div>
+          <strong>Instant wallet payout</strong>
+          <span>Escrow-backed transfer before handover</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <main class="auth-container">
-    <section class="card">
-      <div class="tabs">
-        <button class="tab-btn active" id="tab-login" type="button">Sign In</button>
-        <button class="tab-btn" id="tab-register" type="button">Create Account</button>
+    <section class="card card-elevated">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tab-login" type="button" role="tab">Sign In</button>
+        <button class="tab-btn" id="tab-register" type="button" role="tab">Create Account</button>
       </div>
 
-      <div id="auth-alert" class="banner hidden"></div>
+      <div id="auth-alert" class="banner hidden" role="alert"></div>
 
       <!-- Login Form -->
       <form id="login-form">
         <div class="field">
-          <label>Select Account Type</label>
+          <label>Account Type</label>
           <div class="role-picker three-col" id="login-role-picker">
             <button type="button" class="role-option selected" data-role="user">
               <strong>Household</strong>
@@ -47,12 +90,12 @@
 
         <div class="field">
           <label for="login-email">Email</label>
-          <input id="login-email" type="email" required placeholder="you@example.com">
+          <input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com">
         </div>
         <div class="field">
           <label for="login-password">Password</label>
           <div class="password-wrap">
-            <input id="login-password" type="password" required minlength="8" placeholder="Minimum 8 characters">
+            <input id="login-password" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimum 8 characters">
             <button type="button" class="password-toggle" data-target="login-password" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </div>
@@ -79,23 +122,23 @@
         <div class="field-row">
           <div class="field">
             <label for="reg-name">Full Name</label>
-            <input id="reg-name" type="text" required minlength="2" placeholder="Raj Sharma">
+            <input id="reg-name" type="text" autocomplete="name" required minlength="2" placeholder="Raj Sharma">
           </div>
           <div class="field">
             <label for="reg-phone">Phone Number</label>
-            <input id="reg-phone" type="tel" required minlength="10" placeholder="9876543210">
+            <input id="reg-phone" type="tel" autocomplete="tel" required minlength="10" placeholder="9876543210">
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
             <label for="reg-email">Email</label>
-            <input id="reg-email" type="email" required placeholder="raj@example.com">
+            <input id="reg-email" type="email" autocomplete="email" required placeholder="raj@example.com">
           </div>
           <div class="field">
             <label for="reg-password">Password</label>
             <div class="password-wrap">
-              <input id="reg-password" type="password" required minlength="8" placeholder="At least 8 characters">
+              <input id="reg-password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
               <button type="button" class="password-toggle" data-target="reg-password" aria-label="Show password" aria-pressed="false">Show</button>
             </div>
           </div>
@@ -103,7 +146,7 @@
 
         <div class="field" id="reg-address-wrap">
           <label for="reg-address">Pickup Address</label>
-          <input id="reg-address" type="text" placeholder="House 14, Block C, Sector 18, Rohini, Delhi">
+          <input id="reg-address" type="text" autocomplete="street-address" placeholder="House 14, Block C, Sector 18, Rohini, Delhi">
         </div>
 
         <div class="field hidden" id="reg-area-wrap">
@@ -116,17 +159,16 @@
     </section>
 
     <aside class="card">
-      <div class="card-title">Current Buyback Rates</div>
-      <p class="muted mb-sm">
-        Collectors weigh your items at pickup and send a quote bounded by these verified rates. You approve before any transfer completes.
-      </p>
+      <div class="card-title">
+        <span>Current Buyback Rates<span class="card-subtitle">Published bounds enforced on every quote</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Category</th>
-              <th>Rate / kg</th>
-              <th>Bounds</th>
+              <th class="num">Rate / kg</th>
+              <th class="num">Bounds</th>
             </tr>
           </thead>
           <tbody id="rates-tbody">
@@ -134,8 +176,26 @@
           </tbody>
         </table>
       </div>
+      <div class="trust-list">
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">&#10003;</span>
+          <span>Exact address &amp; phone stay hidden until a collector accepts.</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">&#10003;</span>
+          <span>Quoted payouts are reserved from the collector wallet before approval.</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon" aria-hidden="true">&#10003;</span>
+          <span>Atomic ledger guarantees no double charges or missing credits.</span>
+        </div>
+      </div>
     </aside>
   </main>
+
+  <footer class="site-footer">
+    E-Waste Pickup Portal &middot; Secure doorstep recycling &amp; transparent payouts
+  </footer>
 
   <script src="/app.js"></script>
   <script src="/index.js"></script>

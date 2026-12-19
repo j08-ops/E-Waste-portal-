@@ -3,29 +3,50 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel - E-Waste Portal</title>
+  <title>Admin Operations — E-Waste Portal</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">E</span>
-      <span>Admin Operations</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+          <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-2.7L18.2 12"/>
+          <path d="m14 16-3 3 3 3"/>
+          <path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+          <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+          <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span>E-Waste Portal</span>
+        <span class="brand-sub">Admin Operations</span>
+      </span>
     </div>
     <div class="topbar-meta">
-      <span id="nav-user"></span>
+      <span id="nav-user" class="nav-user"></span>
       <button class="btn btn-sm" id="refresh-btn" type="button">Refresh</button>
       <button class="btn btn-sm" id="logout-btn" type="button">Log Out</button>
     </div>
   </header>
 
   <main class="container">
-    <div id="page-alert" class="banner hidden"></div>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Operations Overview</h1>
+        <p class="page-subtitle">Manage accounts, buyback rate bounds, active pickups, and security audit logs.</p>
+      </div>
+    </div>
+
+    <div id="page-alert" class="banner hidden" role="alert"></div>
 
     <div class="stats-row" id="stats-row"></div>
 
     <section class="card">
-      <div class="card-title">Users &amp; Collectors</div>
+      <div class="card-title">
+        <span>Users &amp; Collectors<span class="card-subtitle">Verify or suspend non-admin accounts</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -35,7 +56,7 @@
               <th>Email</th>
               <th>Role</th>
               <th>Verified</th>
-              <th>Wallet</th>
+              <th class="num">Wallet</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -45,7 +66,9 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Buyback Rates</div>
+      <div class="card-title">
+        <span>Buyback Rates<span class="card-subtitle">Enforced payout bounds per e-waste category</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -63,7 +86,9 @@
     </section>
 
     <section class="card">
-      <div class="card-title">All Pickups</div>
+      <div class="card-title">
+        <span>All Pickups<span class="card-subtitle">Latest 200 pickup requests across the platform</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -72,7 +97,7 @@
               <th>Category</th>
               <th>Household</th>
               <th>Collector</th>
-              <th>Quote</th>
+              <th class="num">Quote</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -82,7 +107,9 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Security Audit Log (Latest 100)</div>
+      <div class="card-title">
+        <span>Security Audit Log<span class="card-subtitle">Latest 100 recorded actions</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -101,14 +128,20 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Change Password</div>
+      <div class="card-title">
+        <span>Account Security<span class="card-subtitle">Changing your password signs out all other active sessions</span></span>
+      </div>
       <form id="password-form" class="inline-form">
-        <input type="password" name="current_password" required minlength="8" placeholder="Current password">
-        <input type="password" name="new_password" required minlength="8" placeholder="New password (8+)">
+        <input type="password" name="current_password" autocomplete="current-password" required minlength="8" placeholder="Current password">
+        <input type="password" name="new_password" autocomplete="new-password" required minlength="8" placeholder="New password (8+)">
         <button class="btn btn-sm" type="submit">Update Password</button>
       </form>
     </section>
   </main>
+
+  <footer class="site-footer">
+    E-Waste Pickup Portal &middot; Admin Console
+  </footer>
 
   <script src="/app.js"></script>
   <script src="/admin.js"></script>

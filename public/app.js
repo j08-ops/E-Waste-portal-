@@ -30,6 +30,34 @@ window.EwasteApp = (function () {
     return '<span class="chip chip-' + clean + '">' + clean + "</span>";
   }
 
+  function roleTag(role) {
+    const clean = escapeHtml(role);
+    return '<span class="role-tag role-tag-' + clean + '">' + clean + "</span>";
+  }
+
+  function pickupStepper(status) {
+    if (status === "cancelled") return "";
+    const stages = [
+      ["requested", "Requested"],
+      ["accepted", "Accepted"],
+      ["arrived", "Arrived"],
+      ["quoted", "Quoted"],
+      ["paid", "Paid"],
+      ["completed", "Done"]
+    ];
+    const idx = stages.findIndex(function (s) { return s[0] === status; });
+    if (idx < 0) return "";
+    return '<div class="pickup-stepper" aria-label="Pickup progress">' +
+      stages.map(function (s, i) {
+        const cls = i < idx ? "done" : (i === idx ? "current" : "");
+        const bar = i < stages.length - 1
+          ? '<span class="step-bar ' + (i < idx ? "done" : "") + '"></span>'
+          : "";
+        return '<span class="step-node ' + cls + '"><span class="step-dot"></span>' + s[1] + "</span>" + bar;
+      }).join("") +
+      "</div>";
+  }
+
   async function api(path, opts) {
     const options = opts ? Object.assign({}, opts) : {};
     const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
@@ -88,6 +116,7 @@ window.EwasteApp = (function () {
     } catch (_) {
       /* ignore */
     }
+    sessionStorage.removeItem("ewaste_demo_code");
     window.location.href = "/";
   }
 
@@ -123,6 +152,8 @@ window.EwasteApp = (function () {
     formatPaise,
     formatDate,
     statusChip,
+    roleTag,
+    pickupStepper,
     showNotice,
     hideNotice,
     requireRole,

@@ -80,10 +80,12 @@ document.addEventListener("DOMContentLoaded", async function () {
       return;
     }
     tbody.innerHTML = w.transactions.map(function (tx) {
-      const sign = tx.type === "withdrawal" ? "-" : "+";
+      const isOut = tx.type === "withdrawal";
+      const sign = isOut ? "−" : "+";
+      const amtCls = isOut ? "num tx-neg" : "num tx-pos";
       return "<tr>" +
         "<td>" + app.escapeHtml(tx.type) + "</td>" +
-        "<td><strong>" + sign + app.formatPaise(tx.amount_paise) + "</strong></td>" +
+        '<td class="' + amtCls + '">' + sign + app.formatPaise(tx.amount_paise) + "</td>" +
         "<td class=\"muted\">" + (tx.pickup_id ? "Pickup #" + tx.pickup_id : app.escapeHtml(tx.payout_destination)) + "</td>" +
         "<td class=\"muted\">" + app.escapeHtml(app.formatDate(tx.created_at)) + "</td>" +
         "</tr>";
@@ -94,7 +96,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const data = await app.api("/api/pickups", { method: "GET" });
     const list = data.pickups || [];
     if (list.length === 0) {
-      pickupsList.innerHTML = '<p class="muted">No pickup requests yet. Create your first request above.</p>';
+      pickupsList.innerHTML = '<div class="empty-state"><strong>No pickup requests yet</strong>Submit your first request above to match with a verified collector.</div>';
       return;
     }
     pickupsList.innerHTML = list.map(function (p) {
@@ -124,15 +126,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       return '<div class="pickup-item">' +
         '<div class="pickup-head">' +
-          "<strong>#" + p.id + " &middot; " + app.escapeHtml(p.category) + " (" + p.estimated_weight_kg + " kg est.)</strong>" +
+          '<span class="pickup-title">#' + p.id + " &middot; " + app.escapeHtml(p.category) + " (" + p.estimated_weight_kg + " kg est.)</span>" +
           app.statusChip(p.status) +
         "</div>" +
+        app.pickupStepper(p.status) +
         '<div class="pickup-meta">' +
-          "<span>Address: " + app.escapeHtml(p.pickup_address) + "</span>" +
+          "<span>Address: <strong>" + app.escapeHtml(p.pickup_address) + "</strong></span>" +
           collectorLine +
           quoteLine +
         "</div>" +
-        (p.notes ? '<div class="muted">Notes: ' + app.escapeHtml(p.notes) + "</div>" : "") +
+        (p.notes ? '<div class="pickup-notes">Notes: ' + app.escapeHtml(p.notes) + "</div>" : "") +
         (actions ? '<div class="pickup-actions">' + actions + "</div>" : "") +
       "</div>";
     }).join("");

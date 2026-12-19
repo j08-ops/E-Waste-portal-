@@ -16,14 +16,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     ]);
 
     document.getElementById("stats-row").innerHTML = [
-      ["Households", ov.total_users],
-      ["Collectors", ov.total_collectors],
-      ["Total Pickups", ov.total_pickups],
-      ["Active Pickups", ov.active_pickups],
-      ["Paid/Done", ov.completed_pickups],
-      ["Settled Volume", app.formatPaise(ov.settled_paise)]
+      ["Households", ov.total_users, false],
+      ["Collectors", ov.total_collectors, false],
+      ["Total Pickups", ov.total_pickups, false],
+      ["Active Pickups", ov.active_pickups, false],
+      ["Paid / Done", ov.completed_pickups, false],
+      ["Settled Volume", app.formatPaise(ov.settled_paise), true]
     ].map(function (s) {
-      return '<div class="stat-card"><div class="stat-label">' + s[0] + '</div><div class="stat-value">' + s[1] + "</div></div>";
+      const cls = s[2] ? "stat-card stat-card-accent" : "stat-card";
+      return '<div class="' + cls + '"><div class="stat-label">' + s[0] + '</div><div class="stat-value">' + s[1] + "</div></div>";
     }).join("");
 
     const usersTbody = document.getElementById("users-tbody");
@@ -37,11 +38,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         : '<span class="muted">-</span>';
       return "<tr>" +
         "<td>#" + u.id + "</td>" +
-        "<td>" + app.escapeHtml(u.name) + "</td>" +
-        "<td>" + app.escapeHtml(u.email) + "</td>" +
-        "<td>" + app.escapeHtml(u.role) + "</td>" +
+        "<td><strong>" + app.escapeHtml(u.name) + "</strong></td>" +
+        "<td class=\"muted\">" + app.escapeHtml(u.email) + "</td>" +
+        "<td>" + app.roleTag(u.role) + "</td>" +
         "<td>" + chip + "</td>" +
-        "<td>" + app.formatPaise(u.balance_paise) + "</td>" +
+        '<td class="num">' + app.formatPaise(u.balance_paise) + "</td>" +
         "<td>" + btn + "</td>" +
         "</tr>";
     }).join("");
@@ -59,10 +60,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     document.getElementById("pickups-tbody").innerHTML = (pickupsData.pickups || []).map(function (p) {
       return "<tr>" +
         "<td>#" + p.id + "</td>" +
-        "<td>" + app.escapeHtml(p.category) + "</td>" +
+        "<td><strong>" + app.escapeHtml(p.category) + "</strong></td>" +
         "<td>" + app.escapeHtml(p.household_name) + "</td>" +
         "<td>" + (p.collector_name ? app.escapeHtml(p.collector_name) : '<span class="muted">-</span>') + "</td>" +
-        "<td>" + (p.quoted_amount_paise ? app.formatPaise(p.quoted_amount_paise) : "-") + "</td>" +
+        '<td class="num">' + (p.quoted_amount_paise ? app.formatPaise(p.quoted_amount_paise) : "-") + "</td>" +
         "<td>" + app.statusChip(p.status) + "</td>" +
         "</tr>";
     }).join("");

@@ -34,8 +34,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   async function loadWallet() {
     const w = await app.api("/api/wallet", { method: "GET" });
-    document.getElementById("wallet-bal").textContent = app.formatPaise(w.balance_paise);
-    document.getElementById("nav-balance").textContent = app.formatPaise(w.balance_paise);
+    const bal = Number(w.balance_paise || 0);
+    const resv = Number(w.reserved_paise || 0);
+    const avail = Math.max(0, bal - resv);
+    document.getElementById("wallet-bal").textContent = app.formatPaise(bal);
+    document.getElementById("wallet-reserved").textContent = "Reserved: " + app.formatPaise(resv);
+    document.getElementById("wallet-available").textContent = "Available: " + app.formatPaise(avail);
+    document.getElementById("nav-balance").textContent = app.formatPaise(avail);
 
     const tbody = document.getElementById("tx-tbody");
     if (!w.transactions || w.transactions.length === 0) {
@@ -43,10 +48,12 @@ document.addEventListener("DOMContentLoaded", async function () {
       return;
     }
     tbody.innerHTML = w.transactions.map(function (tx) {
-      const sign = tx.type === "topup" ? "+" : "-";
+      const isIn = tx.type === "topup";
+      const sign = isIn ? "+" : "−";
+      const amtCls = isIn ? "num tx-pos" : "num tx-neg";
       return "<tr>" +
         "<td>" + app.escapeHtml(tx.type) + "</td>" +
-        "<td><strong>" + sign + app.formatPaise(tx.amount_paise) + "</strong></td>" +
+        '<td class="' + amtCls + '">' + sign + app.formatPaise(tx.amount_paise) + "</td>" +
         "<td class=\"muted\">" + (tx.pickup_id ? "Pickup #" + tx.pickup_id : app.escapeHtml(tx.payout_destination)) + "</td>" +
         "<td class=\"muted\">" + app.escapeHtml(app.formatDate(tx.created_at)) + "</td>" +
         "</tr>";
@@ -57,21 +64,21 @@ document.addEventListener("DOMContentLoaded", async function () {
     const data = await app.api("/api/pickups?feed=open", { method: "GET" });
     const list = data.pickups || [];
     if (list.length === 0) {
-      openFeedEl.innerHTML = '<p class="muted">No open pickup requests right now.</p>';
+      openFeedEl.innerHTML = '<div class="empty-state"><strong>No open pickup requests</strong>Check back shortly or hit Refresh to load new jobs.</div>';
       return;
     }
     openFeedEl.innerHTML = list.map(function (p) {
       return '<div class="pickup-item">' +
         '<div class="pickup-head">' +
-          "<strong>#" + p.id + " &middot; " + app.escapeHtml(p.category) + " (" + p.estimated_weight_kg + " kg est.)</strong>" +
+          '<span class="pickup-title">#' + p.id + " &middot; " + app.escapeHtml(p.category) + " (" + p.estimated_weight_kg + " kg est.)</span>" +
           app.statusChip(p.status) +
         "</div>" +
         '<div class="pickup-meta">' +
-          "<span>Household: " + app.escapeHtml(p.household_name) + "</span>" +
+          "<span>Household: <strong>" + app.escapeHtml(p.household_name) + "</strong></span>" +
           "<span>Address: " + app.escapeHtml(p.pickup_address) + "</span>" +
-          "<span>Coords: " + p.pickup_lat.toFixed(4) + ", " + p.pickup_lon.toFixed(4) + "</span>" +
+          "<span>Approx: " + p.pickup_lat.toFixed(2) + ", " + p.pickup_lon.toFixed(2) + "</span>" +
         "</div>" +
-        (p.notes ? '<div class="muted">Notes: ' + app.escapeHtml(p.notes) + "</div>" : "") +
+        (p.notes ? '<div class="pickup-notes">Notes: ' + app.escapeHtml(p.notes) + "</div>" : "") +
         '<div class="pickup-actions">' +
           '<button class="btn btn-primary btn-sm" data-act="accept" data-id="' + p.id + '">Accept Job</button>' +
         "</div>" +
@@ -83,7 +90,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const data = await app.api("/api/pickups", { method: "GET" });
     const list = data.pickups || [];
     if (list.length === 0) {
-      myJobsEl.innerHTML = '<p class="muted">You have not accepted any pickups yet.</p>';
+      myJobsEl.innerHTML = '<div class="empty-state"><strong>No accepted jobs yet</strong>Accept a pickup from the open feed to get started.</div>';
       return;
     }
     myJobsEl.innerHTML = list.map(function (p) {
@@ -105,12 +112,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       return '<div class="pickup-item">' +
         '<div class="pickup-head">' +
-          "<strong>#" + p.id + " &middot; " + app.escapeHtml(p.category) + "</strong>" +
+          '<span class="pickup-title">#' + p.id + " &middot; " + app.escapeHtml(p.category) + "</span>" +
           app.statusChip(p.status) +
         "</div>" +
+        app.pickupStepper(p.status) +
         '<div class="pickup-meta">' +
-          "<span>Household: " + app.escapeHtml(p.household_name) + " (" + app.escapeHtml(p.household_phone) + ")</span>" +
-          "<span>Address: " + app.escapeHtml(p.pickup_address) + "</span>" +
+          "<span>Household: <strong>" + app.escapeHtml(p.household_name) + "</strong> (" + app.escapeHtml(p.household_phone) + ")</span>" +
+          "<span>Address: <strong>" + app.escapeHtml(p.pickup_address) + "</strong></span>" +
           (p.quoted_amount_paise > 0 ? "<span>Quote: <strong>" + app.formatPaise(p.quoted_amount_paise) + "</strong> (" + p.actual_weight_kg + " kg)</span>" : "") +
         "</div>" +
         (actions ? '<div class="pickup-actions">' + actions + "</div>" : "") +

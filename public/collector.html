@@ -3,42 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Collector Dashboard - E-Waste Portal</title>
+  <title>Collector Dashboard — E-Waste Portal</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">E</span>
-      <span>Collector Dashboard</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+          <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-2.7L18.2 12"/>
+          <path d="m14 16-3 3 3 3"/>
+          <path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+          <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+          <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span>E-Waste Portal</span>
+        <span class="brand-sub">Collector Dashboard</span>
+      </span>
     </div>
     <div class="topbar-meta">
-      <span id="nav-user"></span>
+      <span id="nav-user" class="nav-user"></span>
       <span id="nav-verified" class="chip"></span>
-      <strong id="nav-balance">Rs 0.00</strong>
+      <span class="nav-pill" id="nav-balance">Rs 0.00</span>
       <button class="btn btn-sm" id="logout-btn" type="button">Log Out</button>
     </div>
   </header>
 
   <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Collector Workspace</h1>
+        <p class="page-subtitle">Accept nearby jobs, weigh items on site, submit bounded quotes, and settle payouts.</p>
+      </div>
+    </div>
+
     <div id="verify-banner" class="banner banner-warn hidden">
       <div>
         <strong>Account verification required</strong> before accepting jobs.
         <span id="demo-code-hint"></span>
       </div>
       <form id="verify-form" class="inline-form">
-        <input id="verify-code" type="text" maxlength="6" placeholder="6-digit code" required>
+        <input id="verify-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" required>
         <button class="btn btn-primary btn-sm" type="submit">Verify</button>
         <button class="btn btn-sm" id="resend-verify-btn" type="button">Resend</button>
       </form>
     </div>
 
-    <div id="page-alert" class="banner hidden"></div>
+    <div id="page-alert" class="banner hidden" role="alert"></div>
 
     <section class="card">
-      <div class="card-title">
-        <span>Collector Wallet (Used to Pay Households)</span>
-        <strong id="wallet-bal">Rs 0.00</strong>
+      <div class="wallet-hero">
+        <div>
+          <div class="wallet-label">Collector Wallet Balance</div>
+          <div class="wallet-amount" id="wallet-bal">Rs 0.00</div>
+          <div class="wallet-sub">Used to reserve quote amounts and pay households on approval.</div>
+        </div>
+        <div class="wallet-badges">
+          <span id="wallet-reserved">Reserved: Rs 0.00</span>
+          <span id="wallet-available">Available: Rs 0.00</span>
+        </div>
       </div>
       <form id="topup-form" class="inline-form">
         <input id="topup-rupees" type="number" min="1" max="50000" step="1" value="2000" required>
@@ -46,10 +72,10 @@
       </form>
     </section>
 
-    <div class="grid-2">
+    <div class="grid-2-even">
       <section class="card">
         <div class="card-title">
-          <span>Open Pickup Feed</span>
+          <span>Open Pickup Feed<span class="card-subtitle">Street address unlocks once accepted</span></span>
           <button class="btn btn-sm" id="refresh-open-btn" type="button">Refresh</button>
         </div>
         <div id="open-feed" class="pickup-list">
@@ -59,7 +85,7 @@
 
       <section class="card">
         <div class="card-title">
-          <span>My Active &amp; Past Jobs</span>
+          <span>My Active &amp; Past Jobs<span class="card-subtitle">Mark arrived, send quote, complete handover</span></span>
           <button class="btn btn-sm" id="refresh-jobs-btn" type="button">Refresh</button>
         </div>
         <div id="my-jobs" class="pickup-list">
@@ -69,13 +95,15 @@
     </div>
 
     <section class="card">
-      <div class="card-title">Recent Ledger Activity</div>
+      <div class="card-title">
+        <span>Recent Ledger Activity<span class="card-subtitle">Deposits, payouts, and withdrawals</span></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Type</th>
-              <th>Amount</th>
+              <th class="num">Amount</th>
               <th>Pickup / Ref</th>
               <th>Time</th>
             </tr>
@@ -88,14 +116,20 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Change Password</div>
+      <div class="card-title">
+        <span>Account Security<span class="card-subtitle">Changing your password signs out all other active sessions</span></span>
+      </div>
       <form id="password-form" class="inline-form">
-        <input type="password" name="current_password" required minlength="8" placeholder="Current password">
-        <input type="password" name="new_password" required minlength="8" placeholder="New password (8+)">
+        <input type="password" name="current_password" autocomplete="current-password" required minlength="8" placeholder="Current password">
+        <input type="password" name="new_password" autocomplete="new-password" required minlength="8" placeholder="New password (8+)">
         <button class="btn btn-sm" type="submit">Update Password</button>
       </form>
     </section>
   </main>
+
+  <footer class="site-footer">
+    E-Waste Pickup Portal &middot; Collector Console
+  </footer>
 
   <script src="/app.js"></script>
   <script src="/collector.js"></script>
