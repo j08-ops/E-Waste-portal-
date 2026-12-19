@@ -119,6 +119,15 @@ static const char *SCHEMA_SQL =
     "  payout_destination TEXT NOT NULL DEFAULT '',"
     "  created_at INTEGER NOT NULL"
     ");"
+    "CREATE TABLE IF NOT EXISTS login_attempts ("
+    "  email TEXT NOT NULL,"
+    "  ip TEXT NOT NULL,"
+    "  failed_attempts INTEGER NOT NULL DEFAULT 0,"
+    "  locked_until INTEGER NOT NULL DEFAULT 0,"
+    "  updated_at INTEGER NOT NULL,"
+    "  PRIMARY KEY (email, ip)"
+    ");"
+    "CREATE INDEX IF NOT EXISTS idx_login_attempts_updated ON login_attempts(updated_at);"
     "CREATE TABLE IF NOT EXISTS audit_log ("
     "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
     "  user_id INTEGER,"
@@ -152,15 +161,31 @@ static int seed_default_admin(db_ctx_t *db) {
 
     if (count > 0) return 0;
 
-    const char *prod = getenv("EWASTE_PROD");
-    int is_prod = (prod && strcmp(prod, "1") == 0);
+    int dev_mode = is_dev_mode();
     const char *env_pass = getenv("EWASTE_ADMIN_PASS");
+    const char *env_email = getenv("EWASTE_ADMIN_EMAIL");
+
+    char admin_email[128] = "admin@ewaste.local";
+    if (env_email && *env_email) {
+        char norm[128] = {0};
+        normalize_email(env_email, norm, sizeof(norm));
+        if (!is_valid_email(norm)) {
+            fprintf(stderr, "[init] FATAL: EWASTE_ADMIN_EMAIL is not a valid email address\n");
+            return -1;
+        }
+        safe_strncpy(admin_email, norm, sizeof(admin_email));
+    } else if (!dev_mode) {
+        fprintf(stderr,
+                "[init] WARN: using default admin email %s (set EWASTE_ADMIN_EMAIL to customize)\n",
+                admin_email);
+    }
 
     const char *admin_pass = NULL;
-    if (is_prod) {
+    if (!dev_mode) {
         if (!env_pass || strlen(env_pass) < 12) {
             fprintf(stderr,
-                    "[init] FATAL: EWASTE_PROD=1 requires EWASTE_ADMIN_PASS (>= 12 chars) to bootstrap admin\n");
+                    "[init] FATAL: EWASTE_ADMIN_PASS (>= 12 chars) is required to bootstrap admin "
+                    "(or set EWASTE_DEV=1 for local development)\n");
             return -1;
         }
         admin_pass = env_pass;
@@ -178,13 +203,14 @@ static int seed_default_admin(db_ctx_t *db) {
     if (sqlite3_prepare_v2(
             db->conn,
             "INSERT INTO users (name, email, phone, password_hash, password_salt, role, address, service_area, verified, created_at) "
-            "VALUES ('Portal Admin', 'admin@ewaste.local', '9999999999', ?, ?, 'admin', 'HQ', 'All', 1, ?)",
+            "VALUES ('Portal Admin', ?, '9999999999', ?, ?, 'admin', 'HQ', 'All', 1, ?)",
             -1, &stmt, NULL) != SQLITE_OK) {
         return -1;
     }
-    sqlite3_bind_text(stmt, 1, hash, -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 2, salt, -1, SQLITE_STATIC);
-    sqlite3_bind_int64(stmt, 3, now);
+    sqlite3_bind_text(stmt, 1, admin_email, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, hash, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 3, salt, -1, SQLITE_STATIC);
+    sqlite3_bind_int64(stmt, 4, now);
 
     int rc = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
@@ -201,8 +227,8 @@ static int seed_default_admin(db_ctx_t *db) {
         sqlite3_finalize(stmt);
     }
 
-    if (!env_pass && !is_prod) {
-        fprintf(stderr, "[init] Dev mode: seeded default admin admin@ewaste.local (set EWASTE_ADMIN_PASS in prod)\n");
+    if (!env_pass && dev_mode) {
+        fprintf(stderr, "[init] Dev mode (EWASTE_DEV=1): seeded default admin %s\n", admin_email);
     }
     return 0;
 }

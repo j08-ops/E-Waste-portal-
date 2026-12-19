@@ -70,6 +70,27 @@ int is_valid_role_self_register(const char *role) {
     return (strcmp(role, "user") == 0 || strcmp(role, "collector") == 0);
 }
 
+int is_valid_role(const char *role) {
+    if (!role) return 0;
+    return (strcmp(role, "user") == 0 ||
+            strcmp(role, "collector") == 0 ||
+            strcmp(role, "admin") == 0);
+}
+
+int is_dev_mode(void) {
+    const char *prod = getenv("EWASTE_PROD");
+    if (prod && strcmp(prod, "1") == 0) return 0;
+    const char *dev = getenv("EWASTE_DEV");
+    return (dev && strcmp(dev, "1") == 0);
+}
+
+int should_use_secure_cookie(void) {
+    const char *use_https = getenv("EWASTE_HTTPS");
+    if (use_https && strcmp(use_https, "1") == 0) return 1;
+    if (use_https && strcmp(use_https, "0") == 0) return 0;
+    return !is_dev_mode();
+}
+
 int is_valid_geo(double lat, double lon) {
     if (!isfinite(lat) || !isfinite(lon)) return 0;
     return (lat >= GEO_MIN_LAT && lat <= GEO_MAX_LAT &&

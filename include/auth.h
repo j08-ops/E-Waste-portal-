@@ -40,4 +40,8 @@ int  auth_lookup_session(db_ctx_t *db, const char *raw_token, auth_user_t *out_u
 void rate_limiter_init(void);
 int  rate_limiter_allow(const char *ip, int is_auth_endpoint);
 
+/* Bounded concurrency guard for expensive PBKDF2 operations */
+int  auth_try_acquire_kdf_slot(void);
+void auth_release_kdf_slot(void);
+
 #endif

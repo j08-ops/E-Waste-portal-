@@ -219,7 +219,7 @@ static int parse_http_request(int fd, http_req_t *req) {
     char hdr_buf[MAX_REQ_HEADER_SIZE + 1];
     size_t total = 0;
     char *hdr_end = NULL;
-    int64_t deadline = now_epoch() + 10;
+    int64_t deadline = now_epoch() + 6;
 
     while (total < MAX_REQ_HEADER_SIZE) {
         if (now_epoch() > deadline) return -1;
@@ -734,7 +734,7 @@ static void *handle_client(void *arg) {
     safe_strncpy(peer_ip, task->client_ip, sizeof(peer_ip));
     int tracked_per_ip = task->tracked_per_ip;
 
-    struct timeval tv = { .tv_sec = 4, .tv_usec = 0 };
+    struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
@@ -849,6 +849,7 @@ int server_start(const char *host, int port, db_ctx_t *db, const char *public_di
         pthread_attr_t attr;
         pthread_attr_init(&attr);
         pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        pthread_attr_setstacksize(&attr, 512 * 1024);
         if (pthread_create(&tid, &attr, handle_client, task) != 0) {
             pthread_attr_destroy(&attr);
             close(client_fd);

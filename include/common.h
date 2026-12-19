@@ -10,7 +10,8 @@
 #define MAX_PATH_LEN        256
 #define MAX_QUERY_LEN       512
 #define MAX_HEADERS         64
-#define MAX_CONCURRENT_CONNS 64
+#define MAX_CONCURRENT_CONNS 128
+#define MAX_CONCURRENT_PBKDF2 8
 
 #define MAX_OPEN_PICKUPS_PER_USER      5
 #define MAX_ACTIVE_JOBS_PER_COLLECTOR  5
@@ -40,6 +41,9 @@ void normalize_email(const char *src, char *dst, size_t dst_size);
 int  is_valid_email(const char *email);
 int  is_valid_phone(const char *phone);
 int  is_valid_role_self_register(const char *role);
+int  is_valid_role(const char *role);
 int  is_valid_geo(double lat, double lon);
+int  is_dev_mode(void);
+int  should_use_secure_cookie(void);
 
 #endif

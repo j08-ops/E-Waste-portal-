@@ -19,8 +19,10 @@ sudo apt-get update && sudo apt-get install -y build-essential libsqlite3-dev li
 
 ```bash
 make
-./ewaste-portal
+EWASTE_DEV=1 ./ewaste-portal
 ```
+
+By default the server runs in **safe/production mode** (fail-closed): it requires `EWASTE_ADMIN_PASS` (12+ chars) on first DB init, hides demo OTP codes, disables collector demo self-topup, and sets the `Secure` flag on session cookies. Pass `EWASTE_DEV=1` only for local development.
 
 By default it binds to `127.0.0.1:8080`, uses `ewaste.db`, and serves static files from `public/`.
 
@@ -30,9 +32,11 @@ Configuration via environment variables or flags (`--port`, `--host`, `--db`, `-
 - `EWASTE_PORT` (default `8080`)
 - `EWASTE_DB` (default `ewaste.db`)
 - `EWASTE_PUBLIC_DIR` (default `public`)
-- `EWASTE_ADMIN_PASS` (default `Admin@12345!` for local dev; required with 12+ chars on initial boot when `EWASTE_PROD=1`)
-- `EWASTE_HTTPS=1` (adds `Secure` flag to session cookies when behind TLS proxy)
-- `EWASTE_PROD=1` (hides demo OTP codes, disables collector demo self-topup, and requires `EWASTE_ADMIN_PASS` on first DB init)
+- `EWASTE_ADMIN_EMAIL` (default `admin@ewaste.local`; customizable on initial DB bootstrap)
+- `EWASTE_ADMIN_PASS` (required with 12+ chars on initial boot unless `EWASTE_DEV=1`, which defaults to `Admin@12345!`)
+- `EWASTE_DEV=1` (enables local dev mode: demo OTP codes in JSON/logs, collector demo self-topup, default admin password, and non-`Secure` cookies)
+- `EWASTE_HTTPS=1` / `EWASTE_HTTPS=0` (explicitly force or disable the `Secure` cookie flag; defaults to `1` outside `EWASTE_DEV=1`)
+- `EWASTE_PROD=1` (explicitly enforces production mode even if `EWASTE_DEV=1` is also set)
 - `EWASTE_TRUST_PROXY=1` (reads `X-Real-IP` / `X-Forwarded-For` when requests arrive via loopback reverse proxy)
 
 ## Tests

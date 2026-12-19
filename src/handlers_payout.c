@@ -549,9 +549,8 @@ void handle_wallet_topup(int fd, db_ctx_t *db, const http_req_t *req) {
         return;
     }
 
-    const char *prod = getenv("EWASTE_PROD");
-    if (prod && strcmp(prod, "1") == 0 && !is_admin) {
-        send_error(fd, 403, "Forbidden", "Demo self-topup is disabled in production");
+    if (!is_dev_mode() && !is_admin) {
+        send_error(fd, 403, "Forbidden", "Demo self-topup is disabled outside EWASTE_DEV=1");
         return;
     }
 

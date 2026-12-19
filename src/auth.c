@@ -215,3 +215,24 @@ int rate_limiter_allow(const char *ip, int is_auth_endpoint) {
     pthread_mutex_unlock(&rl_lock);
     return allowed;
 }
+
+/* Bounded concurrency guard for PBKDF2 to prevent CPU exhaustion */
+static pthread_mutex_t kdf_lock = PTHREAD_MUTEX_INITIALIZER;
+static int kdf_active = 0;
+
+int auth_try_acquire_kdf_slot(void) {
+    int ok = 0;
+    pthread_mutex_lock(&kdf_lock);
+    if (kdf_active < MAX_CONCURRENT_PBKDF2) {
+        kdf_active++;
+        ok = 1;
+    }
+    pthread_mutex_unlock(&kdf_lock);
+    return ok;
+}
+
+void auth_release_kdf_slot(void) {
+    pthread_mutex_lock(&kdf_lock);
+    if (kdf_active > 0) kdf_active--;
+    pthread_mutex_unlock(&kdf_lock);
+}

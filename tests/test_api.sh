@@ -19,16 +19,24 @@ trap cleanup EXIT
 
 BIN="${EWASTE_BIN:-./ewaste-portal}"
 PROD_DB="/tmp/ewaste_prod_test_$$.db"
-rm -f "$PROD_DB"
-if EWASTE_PROD=1 EWASTE_DB="$PROD_DB" EWASTE_PORT="$PORT" "$BIN" >/dev/null 2>&1; then
-    echo "FAIL: EWASTE_PROD=1 without EWASTE_ADMIN_PASS should refuse startup"
-    rm -f "$PROD_DB"
+rm -f "$PROD_DB" "${PROD_DB}-wal" "${PROD_DB}-shm"
+if EWASTE_DB="$PROD_DB" EWASTE_PORT="$PORT" "$BIN" >/dev/null 2>&1; then
+    echo "FAIL: Default startup without EWASTE_ADMIN_PASS should refuse startup (fail-closed)"
+    rm -f "$PROD_DB" "${PROD_DB}-wal" "${PROD_DB}-shm"
     exit 1
 fi
 rm -f "$PROD_DB" "${PROD_DB}-wal" "${PROD_DB}-shm"
-echo "PASS: Prod startup refused without EWASTE_ADMIN_PASS"
+echo "PASS: Default startup refused without EWASTE_ADMIN_PASS"
 
-EWASTE_ADMIN_PASS="TestAdmin#99" EWASTE_DB="$DB_FILE" EWASTE_PORT="$PORT" "$BIN" >/tmp/ewaste_srv_$$.log 2>&1 &
+if EWASTE_PROD=1 EWASTE_DEV=1 EWASTE_DB="$PROD_DB" EWASTE_PORT="$PORT" "$BIN" >/dev/null 2>&1; then
+    echo "FAIL: EWASTE_PROD=1 must override EWASTE_DEV=1 and refuse startup without EWASTE_ADMIN_PASS"
+    rm -f "$PROD_DB" "${PROD_DB}-wal" "${PROD_DB}-shm"
+    exit 1
+fi
+rm -f "$PROD_DB" "${PROD_DB}-wal" "${PROD_DB}-shm"
+echo "PASS: EWASTE_PROD=1 overrides EWASTE_DEV=1"
+
+EWASTE_DEV=1 EWASTE_ADMIN_PASS="TestAdmin#99" EWASTE_DB="$DB_FILE" EWASTE_PORT="$PORT" "$BIN" >/tmp/ewaste_srv_$$.log 2>&1 &
 SRV_PID=$!
 
 for _ in $(seq 1 30); do
@@ -339,7 +347,8 @@ kill "$SRV_PID" 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
 SRV_PID=""
 
-EWASTE_PROD=1 EWASTE_TRUST_PROXY=1 EWASTE_ADMIN_PASS="TestAdmin#99" EWASTE_DB="$DB_FILE" EWASTE_PORT="$PORT" "$BIN" >/tmp/ewaste_srv_$$.log 2>&1 &
+# Default-safe (prod) mode: no EWASTE_PROD or EWASTE_HTTPS explicitly set
+EWASTE_TRUST_PROXY=1 EWASTE_ADMIN_PASS="TestAdmin#99" EWASTE_DB="$DB_FILE" EWASTE_PORT="$PORT" "$BIN" >/tmp/ewaste_srv_$$.log 2>&1 &
 SRV_PID=$!
 for _ in $(seq 1 30); do
     if curl -sf "$BASE/api/health" >/dev/null; then
@@ -348,7 +357,27 @@ for _ in $(seq 1 30); do
     sleep 0.1
 done
 
-# Per-account login lockout check (with fresh rate-limiter buckets)
+# Fail-closed Secure cookie flag check (without setting EWASTE_HTTPS=1)
+COOKIE_LINE=$(curl -s -D - -o /dev/null -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.70" \
+    -d '{"email":"vikram@test.com","password":"Password123","role":"collector"}' | grep -i '^Set-Cookie:' || true)
+if [[ "$COOKIE_LINE" != *"; Secure"* ]]; then
+    echo "FAIL: Session cookie must include Secure flag by default (got: $COOKIE_LINE)"
+    exit 1
+fi
+echo "PASS: Session cookie includes Secure flag by default"
+
+# Fail-closed OTP hiding check
+REG_PROD=$(curl -sf -X POST "$BASE/api/register" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.71" \
+    -d '{"name":"Prod User","email":"produser@test.com","phone":"9876511111","password":"Password123","role":"user"}')
+if [[ "$REG_PROD" == *"demo_verify_code"* ]]; then
+    echo "FAIL: demo_verify_code must not be returned by default"
+    exit 1
+fi
+echo "PASS: demo_verify_code hidden by default"
+
+# Per-(email, IP) login lockout check (no cross-IP global DoS)
 for i in 1 2 3 4 5; do
     HTTP_LF=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
         -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.77" \
@@ -356,18 +385,76 @@ for i in 1 2 3 4 5; do
     assert_eq "$HTTP_LF" "401" "Failed login attempt $i returns 401"
 done
 HTTP_LLOCK=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.77" \
+    -d '{"email":"resend@test.com","password":"Password123","role":"user"}')
+assert_eq "$HTTP_LLOCK" "429" "Same (email, IP) locked with 429 after 5 failed logins"
+
+HTTP_DIFFIP=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
     -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.78" \
     -d '{"email":"resend@test.com","password":"Password123","role":"user"}')
-assert_eq "$HTTP_LLOCK" "429" "Account locked with 429 after 5 failed logins (even from new IP)"
+assert_eq "$HTTP_DIFFIP" "200" "Legitimate user on different IP is NOT locked out"
 
-curl -sf -c "$COL_COOKIES" -X POST "$BASE/api/login" \
-    -H "Content-Type: application/json" \
-    -d '{"email":"vikram@test.com","password":"Password123","role":"collector"}' >/dev/null
-C_CSRF2=$(curl -sf -b "$COL_COOKIES" "$BASE/api/me" | json_get "['csrf_token']")
-HTTP_PRODTOP=$(curl -s -o /dev/null -w "%{http_code}" -b "$COL_COOKIES" -X POST "$BASE/api/wallet/topup" \
-    -H "Content-Type: application/json" -H "X-CSRF-Token: $C_CSRF2" \
+# Non-existent email lockout parity (no account enumeration via 429)
+for i in 1 2 3 4 5; do
+    HTTP_NF=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+        -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.79" \
+        -d '{"email":"nobody@test.com","password":"WrongPassword1","role":"user"}')
+    assert_eq "$HTTP_NF" "401" "Non-existent email attempt $i returns 401"
+done
+HTTP_NLOCK=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.79" \
+    -d '{"email":"nobody@test.com","password":"WrongPassword1","role":"user"}')
+assert_eq "$HTTP_NLOCK" "429" "Non-existent email returns 429 identically after 5 attempts"
+
+# Wrong role tab with valid password does not consume lockout budget
+for i in 1 2 3 4 5 6; do
+    HTTP_WR=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+        -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.80" \
+        -d '{"email":"resend@test.com","password":"Password123","role":"collector"}')
+    assert_eq "$HTTP_WR" "401" "Wrong role with valid password attempt $i returns 401 (no lockout)"
+done
+HTTP_ROK=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.80" \
+    -d '{"email":"resend@test.com","password":"Password123","role":"user"}')
+assert_eq "$HTTP_ROK" "200" "Correct role still succeeds after wrong-role attempts"
+
+# Concurrent wrong-password race test (at most 5 attempts allowed before 429)
+RACE_OK=$(python3 - "$PORT" <<'PY'
+import concurrent.futures, urllib.request, urllib.error, sys
+
+url = f"http://127.0.0.1:{sys.argv[1]}/api/login"
+body = b'{"email":"resend@test.com","password":"WrongPassword1","role":"user"}'
+headers = {"Content-Type": "application/json", "X-Forwarded-For": "198.51.100.81"}
+
+def attempt(_):
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+    codes = list(ex.map(attempt, range(12)))
+
+c401 = codes.count(401)
+c429 = codes.count(429)
+c503 = codes.count(503)
+print("OK" if (c401 <= 5 and c429 >= 1 and (c401 + c429 + c503) == 12) else f"BAD:{codes}")
+PY
+)
+assert_eq "$RACE_OK" "OK" "Concurrent login race enforces <= 5 failed attempts atomically"
+
+# Collector self-topup blocked in default-safe mode (even without EWASTE_PROD=1)
+# Extract session cookie from Set-Cookie since default cookies carry Secure (not sent over plain http:// by curl -b)
+COL_SC=$(curl -s -D - -o /dev/null -X POST "$BASE/api/login" \
+    -H "Content-Type: application/json" -H "X-Forwarded-For: 198.51.100.82" \
+    -d '{"email":"vikram@test.com","password":"Password123","role":"collector"}' | tr -d '\r' | grep -i '^Set-Cookie:' | head -n1 | sed -E 's/^Set-Cookie:[[:space:]]*([^;]+).*/\1/I')
+C_CSRF2=$(curl -sf -H "Cookie: $COL_SC" -H "X-Forwarded-For: 198.51.100.82" "$BASE/api/me" | json_get "['csrf_token']")
+HTTP_PRODTOP=$(curl -s -o /dev/null -w "%{http_code}" -H "Cookie: $COL_SC" -X POST "$BASE/api/wallet/topup" \
+    -H "Content-Type: application/json" -H "X-CSRF-Token: $C_CSRF2" -H "X-Forwarded-For: 198.51.100.82" \
     -d '{"amount_paise":50000}')
-assert_eq "$HTTP_PRODTOP" "403" "Collector self-topup blocked when EWASTE_PROD=1"
+assert_eq "$HTTP_PRODTOP" "403" "Collector self-topup blocked by default without EWASTE_DEV=1"
 
 curl -sf -X POST "$BASE/api/login" \
     -H "Content-Type: application/json" -H "X-Real-IP: 198.51.100.99" -H "X-Forwarded-For: 1.2.3.4, 203.0.113.55" \
